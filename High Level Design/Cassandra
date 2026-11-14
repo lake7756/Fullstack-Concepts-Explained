@@ -1,0 +1,53 @@
+Cassandra is a database which stores data in partitioned wide-column storage.
+
+Why? During the early days of facebook when they wanted to add a facility to search messages by message text or other user's name. It was 
+very difficult because the number of messages were huge and one ingle machine could not handle it.
+So they came up with a wide-column storage instead, storing messages on servers partitioned by userId. So now they can be distributed when 
+needed and can be horizontally scaled easily.
+It is open source.
+
+How data is stored in a Cassandra db?
+We have keyspaces instead of a relational db where we can give the replication strategy as well as the number of replicas we want.
+
+CREATE KEYSPACE messaging
+WITH replication = {
+  'class': 'NetworkTopologyStrategy',
+  'dc1': 3
+};
+
+Keyspaces can also have user defined types which we can use in multiple tables.
+USE messaging;
+
+CREATE TYPE address (
+  street text,
+  city   text,
+  zip    text
+);
+Because it’s created while messaging is active, the type belongs to that keyspace. Tables in other keyspaces can’t use it directly.
+
+We can create tables and rows off of the keyspaces.
+Now it can be used a column type
+CREATE TABLE users (
+  user_id          uuid PRIMARY KEY,
+  name             text,
+  home_address     frozen<address>,
+  work_address     frozen<address>
+);
+frozen means the whole value is stored and updated as one unit, rather than field by field. Cassandra requires this for UDTs in most cases
+
+INSERT INTO users (user_id, name, home_address, work_address)
+VALUES (
+  uuid(),
+  'Alice',
+  {street: '12 MG Road', city: 'Patna', zip: '800001'},
+  {street: '5 Fraser Road', city: 'Patna', zip: '800001'}
+);
+
+Columns store actual values. In Cassandra we do not store null values if a value for a column does not exist we just don't store that value for the row. This saves space when data is sparse, which is where “wide-column” flexibility comes from and when you read the row, Cassandra shows the missing column as null, so it looks the same to you.
+
+Cassandra attaches a timestamp (in microseconds) to every column since it follows eventual consistency so we might want to know which replica has the latest value
+
+Replica A: name = 'Alice'   (timestamp 1000)
+Replica B: name = 'Alicia'  (timestamp 1005)
+
+So data is stored in partition format and clustered (i.e sorted) so we can fetch something like top 50 messages.
