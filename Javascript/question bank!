@@ -314,3 +314,93 @@ Worker Thread:
  Workers don't receive requests: the main thread runs the server and delegates heavy tasks.
  A thread's uncaught error is handled with worker.on("error") on the main thread;
  worker.on("exit") fires however the thread ended, and is where a respawn would go.
+
+Question: Static in Javascript
+
+answer:
+Javascript can have static property and methods.
+Uses:
+1. Commonly used in singleton classes.
+2. Also used in Factory methods
+3. this also belongs to class in static
+4. instances cannot access static methods and properties since statics are stored directly in class not Class.prototype or Object.prototype
+(prototype chain) where instances actually look
+
+code:
+
+class Maths {
+  static PI = 3.142;
+
+  static area(n) {
+    // this here refers to the class itself in static Methods
+    return this.PI * n * n;
+  }
+}
+
+console.log(Maths.PI);
+console.log(Maths.area(6));
+console.log(Maths.area(5));
+
+class User {
+  constructor(name, role) {
+    this.name = name;
+    this.role = role;
+  }
+
+  static createAdmin(name) {
+    return new User(name, "admin");
+  }
+}
+
+Question: What is abstract class?
+
+answer: 
+An abstract class in java is a class where certain methods are not defined and they need to defined by the inheriting class.
+Used when we want same methods for all instances but some methods in different flavours.
+
+code:
+
+class Shape {
+  constructor() {
+    if (new.target === Shape) {
+      // new.target points to the constructor function
+      throw new Error("Do not instantiate an abstract class");
+    }
+  }
+
+  area() {
+    throw new Error("Create your own area method");
+  }
+
+  describe() {
+    console.log(`Area is ${this.area()}`);
+  }
+}
+
+class Circle extends Shape {
+  constructor(n) {
+    super();
+    this.radius = n;
+  }
+
+  area() {
+    return 3.14 * this.radius * this.radius;
+  }
+}
+
+class Square extends Shape {
+  constructor(n) {
+    super();
+    this.side = n;
+  }
+
+  area() {
+    return this.side * this.side;
+  }
+}
+
+const shape1 = new Circle(3);
+shape1.describe();
+const shape2 = new Square(3);
+shape2.describe();
+// const shape3 = new Shape(3);
