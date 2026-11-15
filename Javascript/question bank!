@@ -404,3 +404,32 @@ shape1.describe();
 const shape2 = new Square(3);
 shape2.describe();
 // const shape3 = new Shape(3);
+
+Question: Implement debounce and explain where you use it.
+
+answer:
+Usage: In search input as event listeners for better performance.
+
+code:
+const debouncedFunc = function (fn, delay = 500) {
+  let timeout = null;
+
+  const debounce = function (...args) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => fn.call(this, ...args), delay);
+  };
+
+  //functions are objects in javascript so we can add properties to it.
+  debounce.cancel = () => clearTimeout(timeout);
+  return debounce;
+};
+
+const d = debouncedFunc((msg) => console.log(msg), 400);
+d("Message 1");
+d("Message 2");
+d("Message 3");
+d.cancel();
+
+// const input = document.querySelector("input");
+// input.addEventListener("input", (event) => d(event.target.value));
+
