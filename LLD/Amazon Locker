@@ -1,0 +1,150 @@
+Amazon locker is used when we say are not usually in our homes so we want our orders goods to be kept in a nearest amazon locker compartment
+(which contains many compartments of multiple sizes) and once our package is in a locker where it is kept in the smallest compartment > the 
+size of the package, the customer gets an access code or qr code which he can put/scan in the nearest kiosk which open the required 
+comparment and the customes can get his order.
+
+The access code is only valid for three days after which another code is generated for the delivery guy and he can pick up the order and 
+take it back to warehouse.
+
+For return pickup the cutomer gets a new access code but no assigned compartment once it gets to a kiosk he can put the access code or scan 
+the qr code and get a compartment, if the current lockers are occuplied he can go to the next nearby locker. Return code must work for every
+locker.
+
+Entities:
+1. Locker
+2. Compartment
+3. Package
+4. Actors (delivery guy/customer)
+5. Allocation Strategy
+6. Notification service
+7. Access codes
+
+Main use cases to design for:
+1. Allocation of package to a locker based on availibility and smallest size that fits.
+2. Access code is generation and sent to customer using notification.
+3. Emptying the locker after customer picks up the package.
+4. pickup code expire scenario and delivery to warehouse
+5. customer return package scenario.
+
+code:
+
+const crypto = require("crypto");
+
+const sizeEnum = Object.freeze({ Small: 1, Medium: 2, Large: 3, XLarge: 4 });
+// Object.entries({"Small":1, "Big": 2, "Large": 3}) -> an array from object
+// Object.fromEntries([['Small',1], ['Big', 2], ['Large', 3]]) -> an object from array
+
+const sizenameEnum = Object.freeze(
+  Object.fromEntries(Object.entries(sizeEnum).map(([k, v]) => [v, k])),
+);
+
+const compartmentStateEnum = Object.freeze({
+  Available: 1,
+  Occupied: 2,
+  OutOfService: 3,
+});
+
+const packageStatus = Object.freeze({
+  InLocker: 1,
+  Picked: 2,
+  Expired: 3,
+  CustomerReturn: 4,
+  DeliveredToWareHouse: 5,
+});
+
+class Package {
+  constructor(id, size, customerId, orderId) {
+    this.id = id;
+    this.state = null;
+    this.size = size;
+    this.customerId = customerId;
+    this.orderId = orderId;
+  }
+}
+
+class Compartment {
+  constructor(id, size) {
+    this.id = id;
+    this.size = size;
+    this.packageId = null;
+    this.status = compartmentStateEnum.Available;
+  }
+
+  isFree() {
+    return this.status == compartmentStateEnum.Available;
+  }
+
+  occupy(packageId) {
+    this.packageId = packageId;
+    this.status = compartmentStateEnum.Occupied;
+  }
+
+  open() {
+    console.log("Compartment is opened, please get your items");
+  }
+
+  release() {
+    this.status = compartmentStateEnum.Available;
+  }
+}
+
+class AllocationStrategy {
+  constructor(compartments, size) {
+    if (new.target == this) {
+      console.log("Cannot use AllocationStrategy base class");
+    }
+  }
+}
+
+class SmallestFitSizeAllocationStrategy extends AllocationStrategy {
+  constructor(compartments, size) {
+    super();
+    this.compartments = compartments;
+    this.size = size;
+  }
+
+  pickSize() {
+    let best;
+    for (let c of this.compartments) {
+      if (!c.isFree || c.size < size) {
+        continue;
+      }
+
+      if (!best || best.size > c.size) {
+        best = c;
+      }
+      return best;
+    }
+  }
+}
+
+class NotificationStrategy {
+  notify(customerId, message) {
+    console.log(`Sending ${message} to ${customerId}`);
+  }
+}
+
+class AccessCodes {
+  constructor(code, packageId, orderId, customerId, tte, compartmentId) {
+    this.code = code;
+    this.orderId = orderId;
+    this.packageId = packageId;
+    this.customerId = customerId;
+    this.used = false;
+    this.expiresAt = tte;
+    this.compartmentId = compartmentId; // null for return
+  }
+
+  isExpired(now) {
+    return now < this.expiresAt;
+  }
+}
+
+class CodeGenerator {
+  generate(isTaken) {
+    do {
+      const code = crypto.randomInt(1000000).toString().padStart(6, "0");
+    } while (isTaken(code));
+    return code;
+  }
+}
