@@ -433,3 +433,62 @@ d.cancel();
 // const input = document.querySelector("input");
 // input.addEventListener("input", (event) => d(event.target.value));
 
+Question: How to promisify a function?
+answer: 
+Promisify a function means a nodeJS function which accepts an err,callback can be used with a promisify to return a promise instead.
+Promisify can only be used with a function that accepts callack in the format (err, data) at the end.
+
+code: 
+
+const fs = require("fs");
+const { promisify } = require("util");
+
+const readFile = promisify(fs.readFile);
+const readFile = promisifyFn(fs.readFile);
+readFile("./abc.txt", "utf-8")
+  .then((data) => console.log(data))
+  .catch((err) => console.log(err));
+
+// internally how promisify works?
+
+function promisifyFn(fn) {
+  return function (...args) {
+    return new Promise((resolve, reject) => {
+      fn.call(this, ...args, (err, data) => {
+        if (err) {
+          reject(err);
+        }
+        resolve(data);
+      });
+    });
+  };
+}
+
+// If the function internally uses 'this', bind the function with the 'this' which you want to use.
+
+eg:
+
+const db = {
+  name: "Suruchi",
+  query: function (q, cb) {
+    console.log(this.name);
+  },
+};
+
+const que = promisify(db.query.bind(db)); // without bind it does not what is this
+que()
+  .then((data) => console.log(data))
+  .catch((err) => console.log(err));
+
+// db.query.bind(db) creates a new function with 'this' locked to 'db'. That bound function becomes fn inside promisifyFn. fn.call(this, ...) 
+// passes the returned function's 'this', but the bound function ignores it and uses db.
+
+// How does bind lock 'this'?
+const mybind = function (boundedThis, ...boundedArgs) {
+  return function (...args) {
+    this.call(boundedThis, ...args, ...boundedArgs);
+  };
+};
+
+const quer = db.query.bind({ name: "Vijay" }, "Suruchi", "Chaturvedi");
+quer.call({ name: "Ajay" });
