@@ -492,3 +492,36 @@ const mybind = function (boundedThis, ...boundedArgs) {
 
 const quer = db.query.bind({ name: "Vijay" }, "Suruchi", "Chaturvedi");
 quer.call({ name: "Ajay" });
+
+Question: Replace all undefined with null in an object.
+
+code:
+
+const obj = {
+  a: undefined,
+  b: 1,
+  c: { d: undefined, e: [1, undefined, { f: undefined }] },
+  e: new Date(),
+};
+
+function undefinedToNull(value) {
+  if (value === undefined) return null;
+
+  if (Array.isArray(value)) {
+    return value.map((v) => undefinedToNull(v));
+  }
+
+  if (
+    typeof value === "object" &&
+    Object.getPrototypeOf(value) === Object.prototype
+  ) {
+    for (let key in value) {
+      const val = value[key];
+      value[key] = undefinedToNull(val);
+    }
+  }
+  return value;
+}
+
+console.log(undefinedToNull(obj));
+
