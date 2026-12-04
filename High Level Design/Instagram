@@ -88,6 +88,40 @@ const rebuildPosts = function (userId) {
 
 return hydratedPost;
 
-// How user uploads posts.
-//
-// code:
+How user uploads posts.
+For upload the Load Balancer directs to an Upload Service. The uplaod service generates an s3 bucket link. The picture or video is then 
+uploaded to that link in 100-500MB chunks. S3 bucket maintains multiple copies of our posts (pictures/videos) for availability.
+
+code:
+
+const { s3bucketurl, postId } = await fetch(uploadUrl, "POST", {
+  post: Image,
+  file: fileType,
+  postMetadata: {},
+});
+
+try {
+  const res = await fetch(s3bucketurl, "POST", {
+    post: Image,
+  });
+
+  const etag = res.headers.etag;
+
+  if (res.ok && etag) {
+    console.log("Upload successful");
+  }
+} catch (e) {
+  console.log(`error is ${e}`);
+}
+
+Social Graph -> For social graph instagram uses shared SQL where there are multiple shards and user shard is chosen by 
+(userId%numberOfShards). There are two tables, follower -- followee and followee -- follower. Using these two we can find how many people a 
+user follows to build his feed and how many people follow a user so that we know we need to push their post to all the users feed (in redis 
+or rebuilt if after long time)
+
+Notification Service
+When instagram is installed a device token (unique address) of our phone is given to instagram. Whenever a user is followed or a post is 
+liked this is written in kafka queue which is picked by notification service, who then sends this to apple push servers or firsbase push 
+servers (for android) along with the device token which then sends us to our device, so instead of maintaining a continuous connection with
+instagram or whatsapp etc there is just one long lived connection with psuh servers preventing battery draining. If the net is off the 
+messages are stored in server for sometime after which they are deleted.
