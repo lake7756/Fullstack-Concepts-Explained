@@ -1,0 +1,89 @@
+Function Requirements:
+1. Users should be able to upload photos or videos or stories.
+2. User should be able to follow/unfollow users
+3. Users should be able to like and add comments.
+4. Users should be able to get notifications.
+5. Users should be able to search users, locations and hashtags.
+
+Non-functional requirements:
+1. The application should be highly avialable.
+2. Low latency (<200ms feed and search results)
+3. The uploded content should never be lost.
+4. The number of followers or likes can be eventualy consistent.
+
+Back of the envelop estimates:
+1. 100:1 ratio between read and write
+2. Assuming 500M DAU writes: 100M/day each write size: 2MB
+3. storage : 100M * 2MB = 200 TB/day
+4. assuming 10 reads atleast each day per person, 500M*10 = 5B-10B feed requests (100:1 ratio and 100M writes so 10B)
+
+High Level Structure
+
+Client -> CDN -> API Gateway -> Load Balancer -> Services(Upload, Feed Generation, Search, Notification)
+
+How request enters the system:
+Request: User opens Instagram
+The request goes through an API gateway where it is directed to load balancer of Feed Generation, the feed generation service sends the request to a redis shard (based on userId) where we get all the postId of our followee, the metadata of their post comes from metadata cache. If their is a miss in metadata cache it is then fetched from metdata db.
+
+Paralleley we fetch post ids from big celebrities and recommendation service. After which the posts are ranked and we fetch the top limit ones.
+
+For cold users whose redis feed has been evicted, the feed is rebuilt using the social graph i.e who does this user follows.
+
+code:
+
+const shards = [r1, r2, r3];
+const chooseShard = () => {
+  shards[userId % shards.length];
+};
+
+const postIds = chooseShard().zgetRevRange(`feed ${userId}`, limit);
+
+if (postIds.length == 0) {
+  // rebuild post from social graph
+  postIds = rebuildPosts();
+}
+
+// Promise.allSettled can be used too.
+const [celebritiesPost, recommendationPost] = Promise.all(
+  // fallback to empty array if taking time
+  withTimeout(celebrities.getPosts(), []),
+  withTimeout(recommendationService.getPosts(), []),
+);
+const candidates = [...postIds, ...celebritiesPost, ...recommendationPost];
+const rankedPosts = rank.send(candidates, userId);
+const limitedPosts = rankedPosts.slice(0, limit);
+
+const hydratedPost = metadata(limitedPosts);
+
+const metadata = (limitedPosts) => {
+  limitedPosts.map((c) => {
+    if (metadataCache.contains(c)) {
+      // return {c,c.metadata}
+    } else {
+      db.get(c);
+      // return {c, db.get(c)};
+    }
+  });
+};
+
+const rebuildPosts = function (userId) {
+  const followee = socialGraph.getFollowee(userId);
+
+  const posts = getPosts(followee);
+  posts.sort((a, b) => b.time > a.time);
+
+  const shard = chooseShard(userId % shards.length);
+  shard.zadd(
+    `feed ${userId}`,
+    posts.map((post) => {
+      (post.id, post.timestamp);
+    }),
+  );
+  return posts.map((p) => p.id);
+};
+
+return hydratedPost;
+
+// How user uploads posts.
+//
+// code:
