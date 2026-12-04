@@ -49,11 +49,11 @@ const [celebritiesPost, recommendationPost] = Promise.all(
   withTimeout(celebrities.getPosts(), []),
   withTimeout(recommendationService.getPosts(), []),
 );
-const candidates = new Set([
+const candidates = [...new Set([
   ...postIds,
   ...celebritiesPost,
   ...recommendationPost,
-]);
+])];
 const rankedPosts = rank.send(candidates, userId);
 const limitedPosts = rankedPosts.slice(0, limit);
 
