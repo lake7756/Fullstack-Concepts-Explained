@@ -602,3 +602,78 @@ self.addEventListener('push', (res, alert) => {
 
 We can give a cache control on our service worker so that newer versions can be installed quickly using Cache-Control: no-cache and can use skipWaiting() if we do not want all tabs to be 
 closed of the application to get the newer version of ./sw.js
+
+Question: What is a JWT token?
+
+Answer: A JWT is a signed token issued by the server after a successful login. It is used in subsequent requests to other links to identify the user.
+Why was it needed?
+HTTP is stateless so everytime user visits a new link there is no way to know if that is the same user which would cause the user to log in again and again hence we use the signed token as
+a substitute for password.
+
+code:
+
+const express = require('express');
+// cookie-parser is needed since we need to parse cookie we get from the header of the response to use it like objects.
+const cookieparser = require('cookie-parser');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtokens');
+
+const app = express();
+const JWT_SECRET = process.env.JWT_SECRET;
+app.use(express.json());
+app.use(cookieparser);
+
+app.post('/login', (req, res)=>{
+  const email = req.body.email;
+  const password = req.body.password;
+
+  const user = findUser(email);
+  if(!user || ! (await bcrypt.compare(password, user.passwordHash)){
+    res.json("Invalid credentials");
+  }
+
+  // sub is the major subject of the token here user.id and email is the custom subject.
+  jwt.sign({sub:user.id, email: email}, JWT_SECRET, {expiresAt: '1h'})  
+
+  // an express method available in response to set cookie to it. parameters: name, value, options
+  // httpOnly: true means cannot be accessed by javascript.
+  // secure: true means do not send in HTTP protocol only for HTTPS
+  // sameSite: lax means do not send it to anyother site other that the origin site or links of the origin site
+  res.cookie('token', token, {httpOnly: true, secure: true, sameSite: 'lax', maxAge: 3600000});
+
+  return res.json("Login Successful");
+})
+
+app.get('/me', requiresAuth, (req, res) => {
+  res.json({user: req.user.sub, email: req.user.email});
+})
+
+const requiresAuth = (req, res) => {
+  const token = req.token;
+  if(!token){
+    return res.json('Login again');
+  }
+  try{
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  }catch(err){
+    res.json(`Invalid token ${err}`);
+  }
+}
+
+// When we logout we need to clear the token so that subsequent requests to the site do not open previous user's page again. Two people can't be logged into the same site at once in one 
+browser profile.
+
+app.get('/logout', requiresAuth, (req, res)=>{
+  res.clearCookie('token');
+  res.json('Logout successful');
+})
+
+// Frontend call:
+
+fetch('https://your-api.com/login', {
+  method: 'POST',
+  credentials: 'include' // lets the browser store and send the cookie with subsequent requests
+  headers: {'Content-Type': 'application/json'}
+  body: JSON.stringify({email:'abc@gmail.com', password:'acbde'})
+});
