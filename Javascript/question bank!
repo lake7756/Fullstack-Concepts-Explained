@@ -130,13 +130,15 @@ code:
 Object.getPrototypeOf(myDog) === Dog.prototype
 
 Q: null vs undefined: when do you use each?
-answer: undefined - set automatically by js engine for a variable for uninitialized variables or missing parameters, functions with no return values etc. We generally do not set undefined to variables ourselves
+answer: undefined - set automatically by js engine for a variable for uninitialized variables or missing parameters, functions with no return values etc. 
+We generally do not set undefined to variables ourselves
 null - set by developer. To be used when we want to indicate an empty value.
 
 Q: Allowed Patch Statuses
 
 answer: What is patch? Patch is used to partially update a record.
-Different patch statuses: 200 -> success and record is returned, 204 -> success and record is not returned, 400 -> bad request malformed, 404 -> user not found, 409 -> the records added conflict, 429 -> too many requests
+Different patch statuses: 200 -> success and record is returned, 204 -> success and record is not returned, 400 -> bad request malformed, 404 -> user not found, 
+409 -> the records added conflict, 429 -> too many requests
 
 code: 
 const express = require("express");
@@ -525,3 +527,78 @@ function undefinedToNull(value) {
 
 console.log(undefinedToNull(obj));
 
+Question: What is a service worker?
+
+Answer: A service worker is a javascript file hosted by the browser in a different thread and sits between the application and network such that any request going from the 
+application to the network passes thorough it. It can have various strategies such as caching a response or sending an API directly to network or showing a fallback in case of no 
+network. 
+
+Service workers are asynchronous and promise based since if a request is blocking it might freeze the application. So it uses only cache storage and indexed DB as local storage is 
+synchronous. It only runs on HTTPS networks or localhost as on unsecure network a man in the middle might put malicious code which would then run on every request.
+
+Lifecycle:
+
+1. Registering a service worker
+
+code: 
+// navigation is a browser object we need to check if service worker exists in it. /sw.js is written in root since we want it to be able to access all the files in the application.
+// navigation.serviceworker.register returns a promise.
+if('serviceWorker' in navigation){
+  navigation.serviceworker.register('./sw.js')
+  .then(reg => console.log("Registration Successful"))
+  .catch(err => console.log("Registration Failed"))
+}
+
+this can also be done after loding of the application
+
+windows.addEventListener("load" , ()=>{
+// register sw now
+})
+
+2. Installing and Activating
+
+code:
+
+self.addEventListener("install", (e) =>{
+// we always use waitUntil in service workers since without it the borwser thread might not know if something is still being done by service worker thread and so it might close it.
+  e.waitUntil(
+    // caches.open('v1') gives us a cache object with the name v1. We then use addAll a method available on the cache object which fetches the files from network and stores it.
+    caches.open('v1').then(c => c.addAll(['./app.js', './offline.js', './app.css', './offline.css']);
+  );
+})
+
+// addAll does this for every URL in the list since cache object is a hashmap.
+fetch('/app.js').then(response => cache.put('/app.js', response));
+
+3. Fetching request
+
+self.addEventListener("fetch",(e)=>{
+  const req = e.request();
+
+  if(req.contains('/api'){
+    // for api requests we are not relying on cache.
+    const res = fetch(req);
+    return res;
+  }
+
+  // we only search in cache matching the origin of our domains
+  caches.match(req).then(hit => hit || fetch(req).then(res => res).catch(err => caches.match('./offline.js')));
+})
+
+Uses:
+
+1. Can be used to provide push notification since it works even when the tab is closed but browser is open.
+
+code:
+
+self.addEventListner('push', (res, alert) => { 
+  e.waitUntil(self.alert('New message', { body: 'Hi!' }));
+})
+
+2. Can be used for offline support by showing the cached data.
+3. Some chats can be queued or stored when the netwrok has dropped and retried.
+4. We can decide caching strategies for our data.
+5. Faster repeated loads since coming from cache.
+
+We can give a cache control on our service worker so that newer versions can be installed quickly and can use skipWaiting() if we do not want all tabs to be closed of the application
+to get the newer version of ./sw.js
