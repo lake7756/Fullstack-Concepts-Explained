@@ -600,5 +600,5 @@ self.addEventListner('push', (res, alert) => {
 4. We can decide caching strategies for our data.
 5. Faster repeated loads since coming from cache.
 
-We can give a cache control on our service worker so that newer versions can be installed quickly and can use skipWaiting() if we do not want all tabs to be closed of the application
-to get the newer version of ./sw.js
+We can give a cache control on our service worker so that newer versions can be installed quickly using Cache-Control: no-cache and can use skipWaiting() if we do not want all tabs to be 
+closed of the application to get the newer version of ./sw.js
