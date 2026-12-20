@@ -661,8 +661,8 @@ const requiresAuth = (req, res) => {
   }
 }
 
-// When we logout we need to clear the token so that subsequent requests to the site do not open previous user's page again. Two people can't be logged into the same site at once in one 
-browser profile.
+// When we logout we need to clear the token so that subsequent requests to the site do not open previous user's page again. Two people can't be logged into the same site at once
+in one browser profile.
 
 app.get('/logout', requiresAuth, (req, res)=>{
   res.clearCookie('token');
@@ -677,3 +677,59 @@ fetch('https://your-api.com/login', {
   headers: {'Content-Type': 'application/json'}
   body: JSON.stringify({email:'abc@gmail.com', password:'acbde'})
 });
+
+Question: What is mobile-first and Progressive UI enhancement?
+
+Answer: mobile first means we start our development from the mobile screen and then move progressively to larger screens.
+Why?
+1. Since mobile screens are smaller we would concentrate first on only the essential stuff needed for our application.
+2. Since mobile bandwidth is also limited so any code taking a lot of time will be found quickly.
+3. Instead of removing any styles for smaller screens we add stuff progressively to larger screens since flex, grid etc all default to smaller screens anyway so our styles are 
+cleaner.
+
+How do we achieve mobile-first UI?
+
+1. Using breakpoints
+
+code:
+
+.hero {
+  display: grid;
+  width: 20rem
+}
+
+@media(min-width: 640px){
+  .hero { grid-template-columns: repeat(2, 1fr); } 
+}
+
+@media(min-width: 1024px){
+  .hero { grid-template-columns: repeat(4, 1fr); } 
+}
+
+2. Using clamps: If we do not want to use breakpoints we can use clamps which gives a more smoother movement between different viewport devices without using breakpoints.
+
+code:
+
+.hero {
+  font-size: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem); // clamp(minimum, preffered, maximum)
+}
+
+Progressive UI: Here we make the most basic ui compatible with all the browsers and add fancy stuff on top as and when the browser supports it using @supports. The core 
+functionality anyhow would not depend on fancy stuff
+
+Eg:
+
+.hero {
+  display: flex;
+}
+
+@supports(display: grid){
+  .hero { display: grid; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+// if device supports hover and pointer like a desktop or laptop not a tablet
+.card:hover {transform: translateY(-4px);}
+}
+
+}
