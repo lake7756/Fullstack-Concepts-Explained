@@ -607,8 +607,9 @@ Question: What is a JWT token?
 
 Answer: A JWT is a signed token issued by the server after a successful login. It is used in subsequent requests to other links to identify the user.
 Why was it needed?
-HTTP is stateless so everytime user visits a new link there is no way to know if that is the same user which would cause the user to log in again and again hence we use the signed token as
-a substitute for password.
+HTTP is stateless so everytime user visits a new link there is no way to know if that is the same user which would cause the user to log in again and again hence we use the signed 
+token as a substitute for password.
+We set httpOnly flag with JWT tokens because we don't want it to be saved in a JS variable or localstorage so it cannot be accessed by a malicious code using document.cookie.
 
 code:
 
