@@ -734,3 +734,141 @@ Eg:
 }
 
 }
+
+Question: What is session management?
+
+Answer: Session is small number of information server stores about a user. This can be stores in a Redis server, a nodeJS RAM, a cache etc. So in session management as soon as a 
+user log in, server sends the browser a token which the browser then sends in subsequent requests to identify the session. 
+Like token session id (a random id sent by express-session response) is also saved in cookie but is httpOnly so cannot be fetched using documeny.cookie
+Problem:
+Session fixation where an attacker can get an empty session token which he can then save on victim's browser and if we are not regerating new session id during login the same session
+can be used by the browser and attacker to access our site.
+
+
+Advantage over tokens:
+1. Session information can also be used to revoke sessions.
+
+code:
+
+const express = require('express');
+const session = require('express-session');
+
+app.use(express.json());
+// this will first set down the basics for session creation and then returns a function which will extract the 'connect.sid' from browser get the required session and set it to 
+// request object.
+app.use(session({
+  secret: procee.env.SESSION_SECRET,
+  resave: false, // no saving after every request saving the session only when session is changed
+  saveUninitialized: false, // no generation of empty session
+  cookie:{
+    httpsOnly: true,
+    secure: process.env.production === true,
+    sameSite: "lax",
+    maxAge: 60*60
+  }
+});
+
+app.get('/login', (req, res)=>{
+  // user authentication
+  req.session.regenerate((err) => {
+    if(err)
+      throw(err);
+    // session is attached to request since this should not be sent with response and when response is sent the session gets saved in server and a cookie to set to response
+    // header containing the session token
+    // eg: Response out: Set-Cookie: connect.sid=xyz789
+    req.session.userId = user.id;
+    res.json("Logged in, enjoy!");
+  });
+
+})
+
+const authLogin = (req, res, next) =>{
+  if(!req.session.userId){
+    res.status(401).json("No Valid Session");
+  }
+}
+
+app.get('/profile', authLogin, (req, res)=>{
+  const user = findUserById(req.session.userId);
+  res.json(user.name);
+})
+
+app.get('/logout', (req, res) =>{
+  // all the statements after req.session.destroy() are to be written in a callback since destroy is async and if we delete cookie and logout after the session is cleared we may 
+  // have session in server while we have told user they have logged out, similarly for regenerate. 
+  req.session.destroy((err) =>{
+    if(err)
+      return res.json("Session deletion failed logout again");
+    res.clearCookie('connect.sid');
+    res.json("Bye bye you have Logged out");
+  })
+})
+
+const revokeAll = (sessionStore, userid, done) => {
+  const ids = sessionStore.filter(uId => uId === userid);
+  let left = ids.length;
+  let failure;
+
+  ids.forEach((id) =>{
+    session.destroy(id, (e)=>{
+      if(e){
+        failure = failure || e;
+      }
+      if(--left == 0){
+        done(failure);
+      }
+    });
+    
+  });
+  
+}
+
+
+// revoking multiple access using session say if someone has changes password.
+app.get('/logoutAll', (req, res)=>{
+  revokeAll(sessionStore, userId, (e) => {
+    if(err){
+      console.log("Session removal failed");
+    }
+    res.clearCookie('connect.sid');
+    res.json("Everything is logged out");
+  });
+
+})
+
+2. Anonymous or guest users can also save some session data about themselves which can be transferred when they log in.
+
+code:
+
+// an anonymous user
+app.post('/cart/add', (req, res) => {
+  const items = req.body || [];
+  req.session.cart = req.session.cart || [];
+  req.session.cart.push(items);
+  res.json("Items are added to cart");
+})
+
+app.get('/card', (req, res) => {
+  res.json(req.session.cart);
+})
+
+app.post('/theme', (req, res) => {
+  req.session.theme = req.body.theme;
+  res.json("theme changed");
+})
+
+app.post('/cart/clear', () =>{
+  delete req.session.cart;
+})
+
+// regenerate deletes any old session on the current request so from anonymous when we started logging in ssame sessionId was sent having the cart information which would be 
+// deleted on regenerate so that is why we get the old cart before it.
+const oldCart = req.session.cart;
+// When we want the cart items to be transferred to a logged in user
+req.session.regenerate((err) => {
+  if(err)
+    res.status(500);
+
+  req.session.userId = user.id;
+  req.session.cart = oldCart || [];
+})
