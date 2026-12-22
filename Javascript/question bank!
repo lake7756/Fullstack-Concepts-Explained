@@ -805,7 +805,7 @@ app.get('/logout', (req, res) =>{
 })
 
 const revokeAll = (sessionStore, userid, done) => {
-  const ids = sessionStore.filter(uId => uId === userid);
+  const ids = sessionStore.all((e, session) =>session.filter(uId => uId === userid);
   let left = ids.length;
   let failure;
 
@@ -872,3 +872,8 @@ req.session.regenerate((err) => {
   req.session.userId = user.id;
   req.session.cart = oldCart || [];
 })
+
+Disadvantage over token:
+
+1. Adds cost since now server has to store information.
+2. If there are many servers they will have to have a common data store to share information.
