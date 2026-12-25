@@ -902,6 +902,12 @@ wss.on("connection", (ws) =>{
 
   ws.on('message', (data)=>broadcast(data);)
   ws.on('error', (err) => console.log(err));
-  ws.close('close', () =>broadcast(`User ${userNum} left.`));
+  // close event fired on refresh.
+  ws.on('close', () =>broadcast(`User ${userNum} left.`));
 })
+
+// Frontend code:
+const ws = new WebSocket('wss://localhost:8080');
+ws.on('message', (msg) => console.log(msg));
+ws.send("Hi");
 
