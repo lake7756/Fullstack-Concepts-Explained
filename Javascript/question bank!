@@ -923,19 +923,20 @@ wss.on("connection", (ws, req) =>{
   ws.on('error' (err)=>console.log(err));
   
   // since web sockets don't check for cors.
-  if(req.headers.origin != 'ws://base-address.com')){
+  if(req.headers.origin != 'https://base-address.com')){
     return ws.close();
   }
 
   try{
     const token = cookie.parse(req.headers.token) || '';
-    const payload = jwt.verify(token, JWT_SECRET);
+    const user = jwt.verify(token, JWT_SECRET);
     // websocket is a normal javascript object of Web Socket class so we can attach properties on it.
-    ws.userId = payload.sub;
+    ws.userId = user.sub;
     // We substract Date.now() because expiresIn is 1 hour. Eg: const token = jwt.sign({ sub: user.id, email }, JWT_SECRET, { expiresIn: '1h' }); Both are in seconds.
     // is coverted to iat and exp, where iat is date.now() at which the token is issued and expiry is iat+1hr.
-    const timer = setTimeout(() => ws.close(), ws.user.exp*1000-Date.now());
-    ws.on('close', clearTimeout(timer));
+    // 1008 signifies closing because of paolicy violation, ws.close() also fine.
+    const timer = setTimeout(() => ws.close(1008), user.exp*1000-Date.now());
+    ws.on('close', () => clearTimeout(timer));
   }catch(err){
     ws.close();
   }
