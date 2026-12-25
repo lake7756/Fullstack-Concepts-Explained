@@ -890,8 +890,10 @@ import {WebSocket, WebSocketServer} from "ws";
 const wss = new WebSocketServer({port:8080, maxPayLoad: 1024*1000});
 let user = 1;
 
-const broadcast = (msg) =>{
+const broadcast = (msg, userId) =>{
   for(let client of wss.clients){
+    // so that broacast message is not sent to the sender again
+    if(client.userId == userId) continue;
     client.readyState == WEBSOCKET.OPEN && client.send(msg);
   }
 }
@@ -900,9 +902,9 @@ wss.on("connection", (ws) =>{
   const userNum = user++;
   broadcast(`User ${userNum} joined.`);
 
-  ws.on('message', (data)=>broadcast(data);)
+  ws.on('message', (data)=> broadcast(data, ws.userId);)
   ws.on('error', (err) => console.log(err));
-  // close event fired on refresh.
+  // close event say fired on refresh.
   ws.on('close', () =>broadcast(`User ${userNum} left.`));
 })
 
@@ -911,3 +913,48 @@ const ws = new WebSocket('wss://localhost:8080');
 ws.on('message', (msg) => console.log(msg));
 ws.send("Hi");
 
+Socket authentication:
+
+code:
+
+// we get both the request object and websocket when we make the connection.
+
+wss.on("connection", (ws, req) =>{
+  ws.on('error' (err)=>console.log(err));
+  
+  // since web sockets don't check for cors.
+  if(req.headers.origin != 'ws://base-address.com')){
+    return ws.close();
+  }
+
+  try{
+    const token = cookie.parse(req.headers.token) || '';
+    const payload = jwt.verify(token, JWT_SECRET);
+    // websocket is a normal javascript object of Web Socket class so we can attach properties on it.
+    ws.userId = payload.sub;
+    // We substract Date.now() because expiresIn is 1 hour. Eg: const token = jwt.sign({ sub: user.id, email }, JWT_SECRET, { expiresIn: '1h' });
+    // is coverted to iat and exp, where iat is date.now() at which the token is issued and expiry is iat+1hr.
+    const timer = setTimeout(() => ws.close(), ws.user.exp*1000-Date.now());
+    ws.on('close', clearTimeout(timer));
+  }catch(err){
+    ws.close();
+  }
+})
+
+How would whatsapp work? In whatsapp we would get from the request to and the message.
+
+ws.send({to:"User1", msg:"Hi"})
+
+wss.on("message", (data) => {
+  for(let client in wss.clients){
+    if(client.userId = data.to && client.readyState == WEBSOCKET.OPEN){
+      client.send({from: ws.userId, msg: data.msg});
+    }
+  }
+})
+
+Flow:
+1. We make a connection over TCP/IP to the server.
+2. The HTTPS req to upgrade it to websocket is made over the connection.
+3. WS server handles it and converts it to a websocket.
+4. We can send to and fro messages.
