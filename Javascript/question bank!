@@ -877,3 +877,31 @@ Disadvantage over token:
 
 1. Adds cost since now server has to store information.
 2. If there are many servers they will have to have a common data store to share information.
+
+Question: What is a web socket?
+
+Answer: A web socket is a to and fro connection between a client and a server such that a client can send messages to a server and server can also send messaged to client. It is
+different from an HTTP server because server always replies to client's request and does not always knows how to push messages to client.
+Uses: Because of this it is used in chat or real time scores apps.
+
+code:
+import {WebSocket, WebSocketServer} from "ws";
+
+const wss = new WebSocketServer({port:8080, maxPayLoad: 1024*1000});
+let user = 1;
+
+const broadcast = (msg) =>{
+  for(let client of wss.clients){
+    client.readyState == WEBSOCKET.OPEN && client.send(msg);
+  }
+}
+
+wss.on("connection", (ws) =>{
+  const userNum = user++;
+  broadcast(`User ${userNum} joined.`);
+
+  ws.on('message', (data)=>broadcast(data);)
+  ws.on('error', (err) => console.log(err));
+  ws.close('close', () =>broadcast(`User ${userNum} left.`));
+})
+
