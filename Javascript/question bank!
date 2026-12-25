@@ -967,6 +967,7 @@ request. It does not expire and can be regenerated.
 
 code:
 // Express function to validate API_KEY
+const { JWT_SECRET, API_KEY_HASHES = '' } = process.env;
 
 function isValidApiKey(key) {
   // 'sha256' is not an encryption so does not a key it just converts the apikey to a 32 digit number such that it cannot be converted back.
