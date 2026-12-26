@@ -1002,3 +1002,31 @@ function requireAuth(req, res, next) {
   }
   next();
 }
+
+Question: What is a sticky session?
+
+Answer: A sticky session is when a load balancer has to make sure that all the requests from a particular user should land into a particular server since the user's session is 
+saved into the server's internal memory.
+
+It can be achieved into ways:
+1. Cookie based: Where the server while sending a response sets a cookie with the server id to identify in the later sessions.
+2. IP based: Where all the requests from a particular IP land in the same session.
+
+Issues:
+1. In case of mobile phones where IP changes with changing network users can be sent to wrong server. 
+2. Server can be overloaded if there are multiple users behind a proxy like in a company.
+3. Uneven load on servers and scaling issues.
+
+To avoid we can use a common session data store or a token based system to identify users.
+
+
+
+
+
+
+
+
+
+
+
+
