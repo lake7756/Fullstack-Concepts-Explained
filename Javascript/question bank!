@@ -1019,13 +1019,47 @@ Issues:
 
 To avoid we can use a common session data store or a token based system to identify users.
 
+Question: What is XSS?
 
+Answer: XSS means cross site scripting attack. This is a way in which an attacker can run malicious code in a user's browser.
+For eg: If in a comment a user instead of text has put an HTML then that code gets executed for anyone who watches or loads that comment.
 
+Can be avoided by:
+1. using element.textContent instead of innerHTML so the script is rendered as text.
+2. Using CSP header i.e Content-Security-Policy: default-src 'self'; script-src 'self'
+which means only load any resources amd run any script from my origin.
 
+Question: What is CSRF?
 
+Answer: CSRF is Cross site request forgery where an attacker sends request to a site where a user is already logged in so that the site thinks it is user.
+1. Eg: Say we have logged in to a banking site and we have got a token.
+2. Now we visit evil.com site which has a hidden bank form and when we click download the form is submitted to the bank containing our token.
+3. Bank thinks it as valid user and makes the transfer.
 
+So now when we enter values on real bank form it creates a CRSF token and attaches to our session.
+eg: req.session.csrf =  crypto.randomBytes(32).toString('hex');
+The bank form uses this hidden token field in its frontend and sends it too on submit
+<input type="hidden" name="csrf_token" value={req.session.csrf}/>
+Since this is saved only on server and not sent back to browser so this cannot be known by the attacker and now requests without crsf token can be safely ignored.
+Can also be avoided by sameSite: 'lax' or 'Strict' then any request with origin evil.com cannot contain the browser's token with POST request. So we must make sure 'GET' does not
+change anything.
 
+Question: What is SQL Injection?
 
+Answer: SQL Injection is when a attacker's sends a SQL query in a search fields and the SQL is run directly against the db without any checking.
+
+Eg: db.query('Select * from users where name = ' + name);
+now if an attacker enters name as 'ABC OR 1=1'. Now since 1=1 will be true for all the attacker will get all the rows on the table.
+
+So to avoid this we can make parameterized SQL query, where the query remains same only parameters can be added.
+db.query('Select * from users where name = $1', [name]);
+
+Eg: db.query('Select * from users order by ' + colName);
+now here also attacker can enter colName as 'name; DROP table Users'
+
+To avoid this we can sanitize user input.
+const columns = ['Name', 'Age']
+const column = columns.includes(column)? column: name;
 
 
 
