@@ -1061,6 +1061,19 @@ To avoid this we can sanitize user input.
 const columns = ['Name', 'Age']
 const column = columns.includes(column)? column: name;
 
+Question: What is NOSQL injection?
+
+Answer: NOSQL injection is in which an attacker instead of sending string to an input sends an object with $ and MongoDB treats those objects as instructions.
+Why? MongoDB treats objects as filters. eg: {age: {$gt: 18}}
+
+Eg:
+1. To reset password a user needs to send an email id and a reset token. 
+A normal user can send: {email: "a@gmail.com" token:"abcdde"} 
+But an attacker can send: {email: "a@gmail.com" token:{$ne: null}}
+So now in the db (since the token is saved in db) it will check for the email and for token it will check if token is not null which would satisfy and reset password.
+
+To avoid this we can verify if the email and token are string.
+if(typeof email != 'string' || typeof token != 'string') res.status(401).json("Bad Input")
 
 
 
