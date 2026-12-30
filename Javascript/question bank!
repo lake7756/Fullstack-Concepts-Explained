@@ -1075,5 +1075,28 @@ So now in the db (since the token is saved in db) it will check for the email an
 To avoid this we can verify if the email and token are string.
 if(typeof email != 'string' || typeof token != 'string') res.status(401).json("Bad Input")
 
+Question: What is browserlist?
+
+Answer: Instead of adding unnecessary pollyfills which increase bundle size we can use browserlist in package.json with a list of browsers we support.
+
+code:
+
+// package.json
+{
+  "name": "browser-list-demo",
+  "browserslist": [
+    '> 0.5%', // browser used by more than 0.5% of people 
+    'last 2 versions',
+    'not dead' // excluding ones no longer maintained
+  ]
+}
+
+in our development dependencies we add babel and autoprefixer. 
+
+Babel can adjust any syntax issues between the browser.
+eg: user?.name if not supported in some browsers can be converted to user.name ? user.name : ''
+But if we need pollyfills for .at() etc we can add core-js dependency which babel plugin pollyfill can use internally.
+
+Autoprefixer can adjust any css differences between the browsers.
 
 
