@@ -1152,3 +1152,30 @@ code:
 
 This is majorly used with stylesheets added in html because for css files the older browsers expect , or { after screen and when they find and they ignore it anyway.
 Newer browsers ignore 'only' if added at all.
+
+Question: How do you make your content Responsive to different screen sizes?
+
+1. Using <picture> with srcset: Using this we have multiple sources inside a picture tag and the browser chooses the first one that matches.
+
+code:
+
+<picture>
+  <source media=(max-width: 600px) srcset="hello.jpg">
+  <source type="image/avif" srcset="hello.avif">
+  <img src="helloUs.jpg" alt="A man saying hello" /> // fallback
+</picture>
+
+So if the size of device is <= 600px we show hello.jpg if not if the device support avif images we use hello.avif otherwise we use the img fallback.
+We can also use img tag with images of multiple sizes 400w means 400 pixels wide based on the size of the device browser calculates which image it needs and asks the CDN that.
+
+code:
+
+<img src="hello.jpg" srcset="hello.jpg 400w helloUs.jpg 800w helloUsAll.jpg 1600w" sizes = (max-witdh: 600px) 100vw, 50vw alt="A man cycling"/>
+
+2. Using clamp where we give a minimum size, preffered size and maximum size and on the basis of the screen size the size is changed.
+
+code:
+
+font-size: clamp(1.75rem, 0.95rem + 2vw, 3rem)
+
+We can use <nav>, <article>, <header> <footer> etc. for Search engine optimaization and accessibility.
