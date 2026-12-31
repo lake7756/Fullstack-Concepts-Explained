@@ -1104,7 +1104,9 @@ Question: How do you handle cross-browser compatibility issues?
 Answer: 
 1. Using browserlist to show the supported browsers and using babel with core-js to fix the syntax issues and add general pollyfills between browsers and autoprefixer to fix css 
 gaps between browsers.
+
 2. Instead of adding features by checking for a particular browser which can cause issues if browsers eventually get that feature or user agent strings are misleading. 
+
 eg:
 Google chrome browser name is "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" containing both Safari and Chrome
 
@@ -1129,6 +1131,24 @@ if(navigator.clipboard){
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
 3. We can install and import "normalize.css" which has button styles or power and sub which we want consistent across all browsers, we can also use index.css with margin:0 and 
 padding:0, box-sizing: border-box etc. for consistent ui across browsers.
+
 4. Generally test application across supported browsers.
+
+Question: What is media only?
+
+Answer: Older browsers know about @media screen, print etc. so if we run a stylesheet like this there, older version of HTML like html4 would ask browser while reading media 
+to break at any non alphanumeric character(plus hyphen) since space is a non alphanumberic character this will leave media="screen" which would be true and it will apply the css.
+
+<link rel="stylesheet" media="screen and (max-width: 767px)" href="mobile.css"/>
+
+To avoid this:
+we use only before screen so that when the browser sees only which would shorten it to "media only" which it won't understand and skip.
+
+code:
+<link rel="stylesheet" media="only screen and (max-width: 767px)" href="mobile.css" />
+
+This is majorly used with stylesheets added in html because for css files the older browsers expect , or { after screen and when they find and they ignore it anyway.
+Newer browsers ignore 'only' if added at all.
