@@ -1099,4 +1099,36 @@ But if we need pollyfills for .at() etc we can add core-js dependency which babe
 
 Autoprefixer can adjust any css differences between the browsers.
 
+Question: How do you handle cross-browser compatibility issues?
 
+Answer: 
+1. Using browserlist to show the supported browsers and using babel with core-js to fix the syntax issues and add general pollyfills between browsers and autoprefixer to fix css 
+gaps between browsers.
+2. Instead of adding features by checking for a particular browser which can cause issues if browsers eventually get that feature or user agent strings are misleading. 
+eg:
+Google chrome browser name is "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" containing both Safari and Chrome
+
+We can use @supports for css or fallback for javascript.
+
+code:
+
+if(navigator.clipboard){
+  navigator.clipboard.writeText("Hello");
+}else{
+  alert("Please copy your own text: Hello"); //fallback
+}
+
+.hero{
+  display: flex; // fallback
+  flex-wrap: wrap;
+}
+
+@supports (display:grid){
+  .hero {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+3. We can install and import "normalize.css" which has button styles or power and sub which we want consistent across all browsers, we can also use index.css with margin:0 and 
+padding:0, box-sizing: border-box etc. for consistent ui across browsers.
+4. Generally test application across supported browsers.
