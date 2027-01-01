@@ -1155,7 +1155,7 @@ Newer browsers ignore 'only' if added at all.
 
 Question: How do you make your content Responsive to different screen sizes?
 
-1. Using <picture> with srcset: Using this we have multiple sources inside a picture tag and the browser chooses the first one that matches.
+Answer: 1. Using <picture> with srcset: Using this we have multiple sources inside a picture tag and the browser chooses the first one that matches.
 
 code:
 
@@ -1179,3 +1179,29 @@ code:
 font-size: clamp(1.75rem, 0.95rem + 2vw, 3rem)
 
 We can use <nav>, <article>, <header> <footer> etc. for Search engine optimaization and accessibility.
+
+Question: What is CLS?
+
+Answer: CLS stands for Cumulative Layout Shift, it is one of Google's core web vitals. It is a measure of how much text moves as a person is reading it. 
+For eg: When a person is reading an article and an image is loaded above it the text around it is moved and the person looses the place where he was reading. A CLS < 0.1 is good
+0.1 to 0.25 needs improvement and a CLS above 0.25 is poor. We can see the CLS of our page in performance tab in devtools.
+
+How to decrease CLS?
+
+1. Use pulsating skeletopn or placeholders with a fixed height for images.
+2. For adds or other dynamic content use a div with fixed height.
+
+code:
+<div min-height="350px"></div>
+
+3. Use image tags with fixed width and height so that browser saves that much space before loading it. Similarly for videos.
+
+code:
+<img src="hero.jpg" width="300" height="400" alt="a man cycling"/>
+
+.video {
+  width: 100%;
+  aspect-ratio: 16/9
+}
+
+For responsiveness, We use aspect ratio instead of a fixed height for videos so that height can be calculated dynamically.
