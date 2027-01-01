@@ -1205,3 +1205,38 @@ code:
 }
 
 For responsiveness, We use aspect ratio instead of a fixed height for videos so that height can be calculated dynamically.
+
+Question: What is font-display, how to use it to lessen CLS?
+
+Answer: When we are using a custom font.
+Eg:
+
+@font-face { /* @font-face is used to create a custom font */
+  font-family: "MyFont"; /* Custom name of the font */
+  src: url("myfont.woff2") format("woff2"); /* the url where to download the font and format of the font so that it can be skipped if the browser does not support */
+  font-display: swap; /* font display tells the browser what to show while the font is being downloaded so if 'swap' it will show the backup font while downloading the font */
+}
+
+with font-display: swap the font when swapped can increase CLS especially if the default size of the new font is greater than backup causing line shift.
+
+How to avoid this?
+
+1. We can preload font using
+
+<link rel="preload" href="myfont.woff2" as="font" crossorigin>
+here as = "font" is used to set the priority. Preloading is needed because browser loads html first then moves to CSS.
+To avoid CLS we can use font-display: optional with preload where the page will be transparent breifly (100ms) if the font is still being downloaded and after than will show 
+backup and won't switch.
+
+2. We can increase the scale of our backup font so that it matches our font to be downloaded so that the line shifts lessen hence decreasing CLS.
+
+code:
+@font-face {
+  font-family: "Backup";
+  src: local("Arial"); /* we want the Arial font from our local device */
+  siz-adjust: 105%; /* Increase the scale the arial by 105% */
+}
+
+.font {
+  font-family: "MyFont", "Backup", sans-serif /* use Backup if "MyFont" is not available, use sans-serif as last resort */
+}
