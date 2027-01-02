@@ -1240,3 +1240,21 @@ code:
 .font {
   font-family: "MyFont", "Backup", sans-serif /* use Backup if "MyFont" is not available, use sans-serif as last resort */
 }
+
+Question: Explain: Node.js is single-threaded but handles I/O concurrency via the event loop
+
+Answer:
+
+Yes, Node.js runs javascript on a single thread so for any IO operation i.e an operation happening outside of CPU an input/output to our program like reading a file, fetching an 
+api or results from a db is sone in the background (like browser runs time for setTimeout) and event loop brings the callback to caal stack after call stack is empty. These I/O 
+operations are concurrent which means they overlap, they do not happen one after another.
+
+code:
+
+const fakeDownload = (msg) => {
+  setTimeout(()=> console.log(msg), 2000)
+}
+
+fakeDownload('A done')
+fakeDownload('B done')
+fakeDownload('C done')
